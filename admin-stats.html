@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<!-- GA4-CBT -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-C6X67SNW5B"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-C6X67SNW5B');</script>
+<!-- /GA4-CBT -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>방문자 통계 (운영자) - CBT 기출문제</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap');
+        body { font-family: 'Noto Sans KR', sans-serif; background: #f8fafc; }
+        .hero-gradient { background: linear-gradient(135deg, #0f2460 0%, #1e3a8a 50%, #2563eb 100%); }
+        .stat-card { background:#fff; border:1px solid #e5e7eb; border-radius:14px; padding:18px 20px; }
+        .stat-card .v { font-size:28px; font-weight:900; color:#111827; line-height:1.1; }
+        .stat-card .l { font-size:12px; color:#6b7280; margin-top:6px; }
+        .seg { padding:6px 14px; font-size:13px; font-weight:600; border-radius:999px; border:1px solid #d1d5db; color:#374151; background:#fff; cursor:pointer; }
+        .seg.active { background:#2563eb; border-color:#2563eb; color:#fff; }
+        th, td { padding:10px 12px; font-size:14px; }
+        tbody tr:nth-child(even) { background:#f9fafb; }
+    </style>
+</head>
+<body>
+    <nav class="bg-white shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-14 sm:h-16 items-center gap-1 sm:gap-4">
+                <a href="index.html" class="text-base sm:text-2xl font-black text-blue-600 whitespace-nowrap shrink-0">CBT 기출문제</a>
+                <div class="hidden md:flex space-x-8 font-medium">
+                    <a href="notice.html"    class="text-gray-600 hover:text-gray-900">공지사항</a>
+                    <a href="exams.html"     class="text-gray-600 hover:text-gray-900">기출문제</a>
+                    <a href="guides.html"    class="text-gray-600 hover:text-gray-900">자격증 가이드</a>
+                    <a href="cbt-qnet.html"  class="text-black hover:text-gray-700">뀨-Net CBT</a>
+                    <a href="videos.html"    class="text-gray-600 hover:text-gray-900">기출문제영상</a>
+                    <a href="community.html" class="text-gray-600 hover:text-gray-900">커뮤니티</a>
+                    <a href="mypage.html"    class="text-gray-600 hover:text-gray-900">마이페이지</a>
+                </div>
+                <div class="flex items-center space-x-2 sm:space-x-4 shrink-0 whitespace-nowrap" id="navAuthArea"></div>
+            </div>
+        </div>
+    </nav>
+
+    <section class="hero-gradient py-10 px-4">
+        <div class="max-w-5xl mx-auto text-white">
+            <p class="text-blue-200 text-sm font-semibold mb-1"><i class="fas fa-lock mr-1"></i>운영자 전용</p>
+            <h1 class="text-2xl sm:text-3xl font-black">방문자 통계</h1>
+            <p class="text-blue-100 text-sm mt-2">Google 애널리틱스 4 기준 일별 활성 사용자 수입니다.</p>
+        </div>
+    </section>
+
+    <main class="max-w-5xl mx-auto px-4 py-8">
+        <!-- 접근 불가 -->
+        <div id="denied" class="hidden bg-white border border-gray-200 rounded-2xl p-10 text-center">
+            <i class="fas fa-user-shield text-4xl text-gray-300 mb-4"></i>
+            <h2 class="text-lg font-bold text-gray-800 mb-2">운영자 계정으로 로그인해야 볼 수 있는 페이지입니다.</h2>
+            <p class="text-sm text-gray-500 mb-6" id="deniedMsg">로그인 후 다시 열어 주세요.</p>
+            <a href="login.html" class="inline-block bg-blue-600 text-white font-bold px-6 py-2.5 rounded-lg hover:bg-blue-700">로그인하기</a>
+        </div>
+
+        <!-- 통계 -->
+        <div id="stats" class="hidden">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+                <div class="stat-card"><div class="v" id="kTotal">-</div><div class="l">최근 7일 합계 (일별 사용자 합)</div></div>
+                <div class="stat-card"><div class="v" id="kAvg">-</div><div class="l">하루 평균 방문자</div></div>
+                <div class="stat-card"><div class="v" id="kMax">-</div><div class="l" id="kMaxL">최다 방문일</div></div>
+                <div class="stat-card"><div class="v" id="kLast">-</div><div class="l" id="kLastL">최근 집계일</div></div>
+            </div>
+
+            <div class="bg-white border border-gray-200 rounded-2xl p-5 mb-6">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <h2 class="font-bold text-gray-800"><i class="fas fa-chart-column text-blue-600 mr-2"></i>일별 방문자</h2>
+                    <div class="flex gap-2" id="rangeBtns">
+                        <button class="seg active" data-days="7">최근 7일</button>
+                        <button class="seg" data-days="14">최근 14일</button>
+                    </div>
+                </div>
+                <div style="position:relative;height:300px"><canvas id="chart"></canvas></div>
+                <p class="text-xs text-gray-400 mt-3" id="updatedNote"></p>
+            </div>
+
+            <div class="bg-white border border-gray-200 rounded-2xl overflow-hidden mb-6">
+                <table class="w-full text-left">
+                    <thead class="bg-gray-50 text-gray-500 text-xs uppercase">
+                        <tr><th>날짜</th><th>요일</th><th class="text-right">활성 사용자</th><th class="text-right">전일 대비</th></tr>
+                    </thead>
+                    <tbody id="tbody"></tbody>
+                </table>
+            </div>
+
+            <div class="text-sm text-gray-500 bg-blue-50 border border-blue-100 rounded-xl p-4">
+                <p class="font-semibold text-blue-800 mb-1"><i class="fas fa-circle-info mr-1"></i>데이터 안내</p>
+                <ul class="list-disc pl-5 space-y-1">
+                    <li>수치는 Google 애널리틱스 4의 <b>활성 사용자</b>(하루 안에 사이트를 이용한 고유 방문자)입니다.</li>
+                    <li>GA4는 하루 정도 늦게 확정되므로 어제 수치는 다음 날 반영됩니다.</li>
+                    <li>더 자세한 보고서는 <a href="https://analytics.google.com/" target="_blank" rel="noopener" class="text-blue-600 underline">analytics.google.com</a>에서 볼 수 있습니다.</li>
+                </ul>
+            </div>
+        </div>
+    </main>
+
+    <script src="cbt-auth-v3.js?v=20260730_1425"></script>
+    <script>
+    (function () {
+        var ADMIN_IDS = ['ykj5359'];
+        function isAdmin() {
+            var u = window.CBT_AUTH && CBT_AUTH.getUser();
+            if (!u) return false;
+            var cand = [u.nickname, u.id, u.email, u.name].filter(Boolean).map(function (s) { return String(s).toLowerCase().split('@')[0]; });
+            return cand.some(function (c) { return ADMIN_IDS.indexOf(c) !== -1; });
+        }
+        var denied = document.getElementById('denied'), stats = document.getElementById('stats');
+        if (!isAdmin()) {
+            denied.classList.remove('hidden');
+            if (window.CBT_AUTH && CBT_AUTH.isLoggedIn()) {
+                document.getElementById('deniedMsg').textContent = '현재 로그인한 계정은 운영자 계정이 아닙니다.';
+            }
+            return;
+        }
+        stats.classList.remove('hidden');
+
+        var DOW = ['일', '월', '화', '수', '목', '금', '토'];
+        var all = [], chart = null;
+        function fmt(n) { return Number(n).toLocaleString('ko-KR'); }
+        function dow(d) { return DOW[new Date(d + 'T00:00:00').getDay()]; }
+        function mmdd(d) { return d.slice(5).replace('-', '/'); }
+
+        function render(n) {
+            var days = all.slice(-n);
+            var total = days.reduce(function (s, d) { return s + d.users; }, 0);
+            var max = days.reduce(function (m, d) { return d.users > m.users ? d : m; }, days[0]);
+            var last = days[days.length - 1];
+            document.getElementById('kTotal').textContent = fmt(total);
+            document.getElementById('kAvg').textContent = fmt(Math.round(total / days.length));
+            document.getElementById('kMax').textContent = fmt(max.users);
+            document.getElementById('kMaxL').textContent = '최다 방문일 · ' + mmdd(max.date) + '(' + dow(max.date) + ')';
+            document.getElementById('kLast').textContent = fmt(last.users);
+            document.getElementById('kLastL').textContent = '최근 집계일 · ' + mmdd(last.date) + '(' + dow(last.date) + ')';
+
+            var tb = document.getElementById('tbody'); tb.innerHTML = '';
+            days.slice().reverse().forEach(function (d, i, arr) {
+                var prev = arr[i + 1];
+                var diff = prev ? d.users - prev.users : null;
+                var dtxt = diff === null ? '-' : (diff > 0 ? '+' : '') + fmt(diff);
+                var cls = diff === null ? 'text-gray-400' : diff > 0 ? 'text-green-600' : diff < 0 ? 'text-red-500' : 'text-gray-500';
+                var wk = dow(d.date);
+                tb.insertAdjacentHTML('beforeend',
+                    '<tr><td class="font-medium text-gray-800">' + d.date + '</td>' +
+                    '<td class="' + (wk === '일' ? 'text-red-500' : wk === '토' ? 'text-blue-500' : 'text-gray-600') + '">' + wk + '</td>' +
+                    '<td class="text-right font-bold text-gray-900">' + fmt(d.users) + '명</td>' +
+                    '<td class="text-right ' + cls + '">' + dtxt + '</td></tr>');
+            });
+
+            var labels = days.map(function (d) { return mmdd(d.date) + '(' + dow(d.date) + ')'; });
+            var values = days.map(function (d) { return d.users; });
+            if (chart) chart.destroy();
+            chart = new Chart(document.getElementById('chart'), {
+                type: 'bar',
+                data: { labels: labels, datasets: [{ label: '활성 사용자', data: values, backgroundColor: '#3b82f6', borderRadius: 6, maxBarThickness: 46 }] },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return ' ' + fmt(c.parsed.y) + '명'; } } } },
+                    scales: { y: { beginAtZero: true, ticks: { precision: 0 } }, x: { grid: { display: false } } }
+                }
+            });
+        }
+
+        document.getElementById('rangeBtns').addEventListener('click', function (e) {
+            var b = e.target.closest('button[data-days]'); if (!b) return;
+            this.querySelectorAll('.seg').forEach(function (x) { x.classList.remove('active'); });
+            b.classList.add('active'); render(+b.dataset.days);
+        });
+
+        fetch('data/visitors.json?t=' + Date.now()).then(function (r) { return r.json(); }).then(function (j) {
+            all = (j.days || []).slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+            if (!all.length) throw new Error('empty');
+            var up = j.updated ? new Date(j.updated) : null;
+            document.getElementById('updatedNote').textContent = '출처: ' + (j.source || 'GA4') +
+                (up ? ' · 데이터 갱신: ' + up.toLocaleString('ko-KR') : '') + (j.note ? ' · ' + j.note : '');
+            if (all.length < 14) document.querySelector('[data-days="14"]').style.display = 'none';
+            render(7);
+        }).catch(function () {
+            stats.innerHTML = '<div class="bg-white border rounded-2xl p-10 text-center text-gray-500">방문자 데이터를 불러오지 못했습니다. (data/visitors.json)</div>';
+        });
+    })();
+    </script>
+</body>
+</html>

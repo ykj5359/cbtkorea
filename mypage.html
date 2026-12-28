@@ -84,6 +84,7 @@
             </div>
         </div>
     </section>
+    <div id="adminStatsLink" class="hidden max-w-7xl mx-auto px-4 -mt-5 mb-2 relative z-10"><a href="admin-stats.html" class="inline-flex items-center gap-2 bg-white border border-blue-200 text-blue-700 text-sm font-bold px-4 py-2 rounded-full shadow hover:bg-blue-50"><i class="fas fa-chart-column"></i>운영자 방문자 통계</a></div>
 
     <!-- ── 통계 카드 ─────────────────────────── -->
     <div class="max-w-4xl mx-auto px-4 -mt-5 mb-6 relative z-10">
@@ -454,5 +455,6 @@
     renderStats();
     renderHistory();
     </script>
+    <script>(function(){try{var u=window.CBT_AUTH&&CBT_AUTH.getUser();var c=u?[u.nickname,u.id,u.email].filter(Boolean).map(function(s){return String(s).toLowerCase().split("@")[0];}):[];if(c.indexOf("ykj5359")!==-1){document.getElementById("adminStatsLink").classList.remove("hidden");}}catch(e){}})();</script>
 </body>
 </html>

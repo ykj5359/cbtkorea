@@ -1,0 +1,30 @@
+name: GA4 visitors → data/visitors.json
+
+on:
+  schedule:
+    - cron: "30 0 * * *"   # 매일 09:30 KST
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install google-analytics-data
+      - name: Fetch GA4 daily users
+        env:
+          GA4_PROPERTY_ID: "558151560"
+          GA4_SA_KEY: ${{ secrets.GA4_SA_KEY }}
+        run: python scripts/fetch_ga4_visitors.py
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/visitors.json
+          git diff --cached --quiet || (git commit -m "chore: GA4 방문자 데이터 갱신" && git push)
