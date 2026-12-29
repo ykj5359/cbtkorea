@@ -111,6 +111,7 @@
                 </div>
                 <h1 class="text-3xl font-black text-white mb-1">로그인</h1>
                 <p class="text-blue-200 text-sm">학습 기록·오답노트·북마크를 저장하세요</p>
+                <p class="text-blue-200/80 text-xs mt-1"><i class="fas fa-cloud mr-1"></i>카카오·회원 로그인은 PC·휴대폰·태블릿 어디서나 같은 기록을 봅니다</p>
             </div>
 
             <!-- 메인 카드 -->
@@ -161,7 +162,7 @@
 
                     <div class="flex items-center gap-3">
                         <div class="flex-1 h-px bg-gray-100"></div>
-                        <span class="text-xs text-gray-300 font-medium">가입 없이 둘러보기</span>
+                        <span class="text-xs text-gray-300 font-medium">가입 없이 둘러보기 · 이 기기에만 저장</span>
                         <div class="flex-1 h-px bg-gray-100"></div>
                     </div>
 
@@ -169,7 +170,7 @@
                     <div class="space-y-2">
                         <input
                             type="text" id="nicknameInput"
-                            placeholder="닉네임만 입력하고 게스트로 시작"
+                            placeholder="게스트 닉네임 (기록은 이 기기에만 저장)"
                             maxlength="16"
                             class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm text-center
                                    focus:outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition"
@@ -212,11 +213,30 @@
         </div>
     </div>
 
-    <script src="cbt-auth-v3.js?v=20260730_1425"></script>
+    <script src="cbt-auth-v3.js?v=20261229"></script>
     <script>
     /* ── 이미 로그인돼 있으면 바로 메인으로 ── */
     (function () {
-        if (!window.CBT_AUTH || !CBT_AUTH.isLoggedIn()) return;
+        if (!window.CBT_AUTH) return;
+        var oauthReturn = /[?&]code=|access_token=|error=/.test(location.search + location.hash);
+        if (oauthReturn) {
+            /* 카카오(Supabase OAuth) 로그인 후 복귀: SDK가 세션을 교환할 때까지 대기 */
+            document.addEventListener('DOMContentLoaded', function () { showLoading('카카오 로그인 확인 중...'); });
+            var waited = 0;
+            var timer = setInterval(function () {
+                waited += 300;
+                var u = CBT_AUTH.getUser();
+                if (u && u.provider === 'supabase') { clearInterval(timer); showLoading(u.nickname + '님, 환영합니다!'); setTimeout(onLoginSuccess, 500); }
+                else if (waited > 12000) {
+                    clearInterval(timer); hideLoading();
+                    var m = /error_description=([^&]+)/.exec(location.search + location.hash);
+                    alert('카카오 로그인에 실패했습니다.' + (m ? '\n' + decodeURIComponent(m[1].replace(/\+/g, ' ')) : ''));
+                    history.replaceState({}, document.title, location.pathname);
+                }
+            }, 300);
+            return;
+        }
+        if (!CBT_AUTH.isLoggedIn()) return;
         var dest = localStorage.getItem('cbt_redirect') || 'index.html';
         localStorage.removeItem('cbt_redirect');
         location.replace(dest);
@@ -251,6 +271,7 @@
             },
             function(err) {
                 hideLoading();
+                if (err && err.msg) alert(err.msg);
             }
         );
     }
@@ -262,14 +283,19 @@
         var errEl = document.getElementById('memberLoginErr');
         errEl.classList.add('hidden');
 
-        var res = CBT_AUTH.pwLogin(nickname, password);
-        if (!res.ok) {
-            errEl.textContent = res.msg;
-            errEl.classList.remove('hidden');
-            return;
-        }
-        showLoading(res.user.nickname + '님, 환영합니다!');
-        setTimeout(onLoginSuccess, 700);
+        showLoading('로그인 중...');
+        Promise.resolve(CBT_AUTH.pwLogin(nickname, password)).then(function (res) {
+            if (!res.ok) {
+                hideLoading();
+                errEl.textContent = res.msg;
+                errEl.classList.remove('hidden');
+                return;
+            }
+            showLoading(res.user.nickname + '님, 환영합니다!');
+            setTimeout(onLoginSuccess, 700);
+        }).catch(function (e) {
+            hideLoading(); errEl.textContent = '로그인 처리 중 오류가 났습니다. 잠시 후 다시 시도해 주세요.'; errEl.classList.remove('hidden');
+        });
     }
 
     /* ── 닉네임 로그인 ── */

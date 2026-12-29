@@ -84,6 +84,8 @@
             </div>
         </div>
     </section>
+    <!-- ── 동기화 상태 ───────────────────────── -->
+    <div id="syncBanner" class="max-w-4xl mx-auto px-4 mt-4 mb-9 hidden"></div>
     <div id="adminStatsLink" class="hidden max-w-7xl mx-auto px-4 -mt-5 mb-2 relative z-10"><a href="admin-stats.html" class="inline-flex items-center gap-2 bg-white border border-blue-200 text-blue-700 text-sm font-bold px-4 py-2 rounded-full shadow hover:bg-blue-50"><i class="fas fa-chart-column"></i>운영자 방문자 통계</a></div>
 
     <!-- ── 통계 카드 ─────────────────────────── -->
@@ -203,7 +205,7 @@
         </div>
     </footer>
 
-    <script src="cbt-auth-v3.js?v=20260730_1425"></script>
+    <script src="cbt-auth-v3.js?v=20261229"></script>
     <script>
     /* ────────────────────────────────────────────
        로그인 확인 — 미로그인 시 login.html 이동
@@ -247,7 +249,7 @@
             av.textContent = (user.nickname||'?').charAt(0).toUpperCase();
         }
         document.getElementById('profileName').textContent = user.nickname||'사용자';
-        var pm = {kakao:'카카오 로그인', nickname:'닉네임 로그인', demo:'닉네임 로그인'};
+        var pm = {supabase:(user.authProvider==='kakao'?'카카오 계정':'회원 계정')+' · 동기화', kakao:'카카오(기기 전용)', member:'회원(기기 전용)', guest:'게스트(기기 전용)', nickname:'게스트(기기 전용)', demo:'게스트(기기 전용)'};
         document.getElementById('profileProvider').textContent = pm[user.provider]||user.provider||'';
         var d = fmtDate(user.loginAt);
         document.getElementById('profileLoginAt').textContent = d ? '최근 로그인: '+d : '';
@@ -451,10 +453,61 @@
     /* ────────────────────────────────────────────
        초기 실행
     ──────────────────────────────────────────── */
+
+    /* ────────────────────────────────────────────
+       계정 동기화 배너
+    ──────────────────────────────────────────── */
+    function renderSync() {
+        var el = document.getElementById('syncBanner'); if (!el) return;
+        var user = CBT_AUTH.getUser(); if (!user) return;
+        var html = '';
+        if (user.provider === 'supabase') {
+            var st = CBT_AUTH.syncState(), orphans = CBT_AUTH.countLocalOrphans();
+            var stTxt = st.status === 'ok' ? '<span class="text-emerald-600 font-bold"><i class="fas fa-check-circle mr-1"></i>동기화됨</span>' +
+                            (st.lastSync ? ' <span class="text-gray-400">· ' + fmtDate(st.lastSync) + '</span>' : '')
+                      : st.status === 'syncing' || st.status === 'loading' ? '<span class="text-blue-600 font-bold"><i class="fas fa-rotate fa-spin mr-1"></i>동기화 중...</span>'
+                      : st.status === 'error' ? '<span class="text-red-600 font-bold"><i class="fas fa-triangle-exclamation mr-1"></i>동기화 지연</span> <span class="text-gray-400">· 연결되면 자동 재시도</span>'
+                      : '<span class="text-gray-500">서버 연결 대기 중</span>';
+            html = '<div class="bg-white border border-emerald-100 rounded-xl px-4 py-3 shadow-sm flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">' +
+                '<span class="text-gray-700"><i class="fas fa-cloud text-emerald-500 mr-1.5"></i>이 계정의 기록은 모든 기기에서 공유됩니다.</span>' +
+                '<span>' + stTxt + '</span>' +
+                '<button onclick="CBT_AUTH.refresh()" class="text-xs text-blue-600 hover:underline"><i class="fas fa-rotate mr-1"></i>지금 동기화</button>' +
+                (orphans ? '<button onclick="doImportLocal()" class="text-xs bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-1 rounded-lg hover:bg-amber-100"><i class="fas fa-file-import mr-1"></i>이 기기의 이전 기록 ' + orphans + '건 가져오기</button>' : '') +
+                '<button onclick="doDeleteAccount()" class="ml-auto text-xs text-gray-400 hover:text-red-500">회원 탈퇴</button>' +
+                '</div>';
+        } else {
+            html = '<div class="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 shadow-sm flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">' +
+                '<span class="text-amber-900"><i class="fas fa-mobile-screen text-amber-500 mr-1.5"></i>지금은 <b>이 기기(브라우저)에만</b> 기록이 저장됩니다. 다른 기기나 카카오톡 브라우저에서는 보이지 않아요.</span>' +
+                (CBT_AUTH.syncEnabled()
+                    ? '<a href="signup.html" class="text-xs bg-blue-600 text-white px-3 py-1.5 rounded-lg font-bold hover:bg-blue-700"><i class="fas fa-cloud-arrow-up mr-1"></i>회원가입하고 모든 기기에서 보기</a>' +
+                      '<span class="text-xs text-amber-700">가입하면 이 기기의 기록이 새 계정으로 옮겨집니다.</span>'
+                    : '<span class="text-xs text-amber-700">계정 동기화 기능 준비 중입니다.</span>') +
+                '</div>';
+        }
+        el.innerHTML = html; el.classList.remove('hidden');
+    }
+    function doImportLocal() {
+        var n = CBT_AUTH.importLocalRecords();
+        alert(n ? n + '건의 기록을 이 계정으로 가져왔습니다. 잠시 후 다른 기기에서도 보입니다.' : '가져올 기록이 없습니다.');
+        renderAll();
+    }
+    function doDeleteAccount() {
+        if (!confirm('회원 탈퇴 시 서버에 저장된 풀이기록·오답노트·북마크가 모두 삭제되며 되돌릴 수 없습니다.\n정말 탈퇴할까요?')) return;
+        if (!confirm('마지막 확인입니다. 탈퇴를 진행할까요?')) return;
+        CBT_AUTH.deleteAccount().then(function (r) {
+            if (!r.ok) { alert('탈퇴 처리에 실패했습니다: ' + (r.msg || '')); return; }
+            alert('탈퇴가 완료되었습니다. 이용해 주셔서 감사합니다.'); location.href = 'index.html';
+        });
+    }
+    function renderAll() { renderProfile(); renderStats(); renderHistory(); renderSync(); }
+    CBT_AUTH.onSync(function () { renderAll(); if (typeof renderWrong === 'function' && document.getElementById('tab-wrong') && !document.getElementById('tab-wrong').classList.contains('hidden')) renderWrong(); if (typeof renderBookmarks === 'function' && document.getElementById('tab-bookmarks') && !document.getElementById('tab-bookmarks').classList.contains('hidden')) renderBookmarks(); });
+    window.addEventListener('cbt-auth', function () { if (!CBT_AUTH.isLoggedIn()) { location.replace('login.html'); return; } renderAll(); });
+
     renderProfile();
     renderStats();
     renderHistory();
+    renderSync();
     </script>
-    <script>(function(){try{var u=window.CBT_AUTH&&CBT_AUTH.getUser();var c=u?[u.nickname,u.id,u.email].filter(Boolean).map(function(s){return String(s).toLowerCase().split("@")[0];}):[];if(c.indexOf("ykj5359")!==-1){document.getElementById("adminStatsLink").classList.remove("hidden");}}catch(e){}})();</script>
+    <script>(function(){try{if(window.CBT_AUTH&&CBT_AUTH.isAdmin()){document.getElementById("adminStatsLink").classList.remove("hidden");}window.addEventListener('cbt-auth',function(){try{document.getElementById("adminStatsLink").classList.toggle("hidden",!CBT_AUTH.isAdmin());}catch(e){}});}catch(e){}})();</script>
 </body>
 </html>

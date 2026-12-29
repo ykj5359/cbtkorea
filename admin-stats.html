@@ -102,22 +102,21 @@
         </div>
     </main>
 
-    <script src="cbt-auth-v3.js?v=20260730_1425"></script>
+    <script src="cbt-auth-v3.js?v=20261229"></script>
     <script>
     (function () {
-        var ADMIN_IDS = ['ykj5359'];
-        function isAdmin() {
-            var u = window.CBT_AUTH && CBT_AUTH.getUser();
-            if (!u) return false;
-            var cand = [u.nickname, u.id, u.email, u.name].filter(Boolean).map(function (s) { return String(s).toLowerCase().split('@')[0]; });
-            return cand.some(function (c) { return ADMIN_IDS.indexOf(c) !== -1; });
-        }
+        /* 운영자 판정: Supabase 계정(서버 인증)으로 로그인한 ykj5359 만 인정 (cbt-auth.js ADMIN_NICKNAMES) */
+        function isAdmin() { return !!(window.CBT_AUTH && CBT_AUTH.isAdmin && CBT_AUTH.isAdmin()); }
         var denied = document.getElementById('denied'), stats = document.getElementById('stats');
         if (!isAdmin()) {
             denied.classList.remove('hidden');
             if (window.CBT_AUTH && CBT_AUTH.isLoggedIn()) {
-                document.getElementById('deniedMsg').textContent = '현재 로그인한 계정은 운영자 계정이 아닙니다.';
+                var cu = CBT_AUTH.getUser();
+                document.getElementById('deniedMsg').textContent = cu.provider === 'supabase'
+                    ? '현재 로그인한 계정은 운영자 계정이 아닙니다.'
+                    : '게스트/기기 전용 로그인으로는 볼 수 없습니다. 운영자 회원 계정으로 로그인해 주세요.';
             }
+            window.addEventListener('cbt-auth', function () { if (isAdmin()) location.reload(); });
             return;
         }
         stats.classList.remove('hidden');

@@ -170,7 +170,7 @@
         </div>
     </div>
 
-    <script src="cbt-auth-v3.js?v=20260730_1425"></script>
+    <script src="cbt-auth-v3.js?v=20261229"></script>
     <script>
     /* 이미 로그인돼 있으면 리다이렉트 */
     (function () {
@@ -221,21 +221,24 @@
         var hasErr = false;
 
         if (nickname.length < 2) { setErr('Nickname', '닉네임은 2자 이상 입력해 주세요.'); hasErr = true; }
-        if (pw.length < 4)       { setErr('Password', '비밀번호는 4자 이상 입력해 주세요.'); hasErr = true; }
+        if (pw.length < 6)       { setErr('Password', '비밀번호는 6자 이상 입력해 주세요.'); hasErr = true; }
         if (pw !== pw2)          { setErr('Password2', '비밀번호가 일치하지 않습니다.'); hasErr = true; }
         if (!agree)              { setErr('Agree', '약관에 동의해 주세요.'); hasErr = true; }
         if (hasErr) return false;
 
-        var res = CBT_AUTH.signup(nickname, email, pw);
-        if (!res.ok) {
-            if (res.msg.indexOf('닉네임') !== -1)      setErr('Nickname', res.msg);
-            else if (res.msg.indexOf('이메일') !== -1)  setErr('Email', res.msg);
-            else if (res.msg.indexOf('비밀번호') !== -1) setErr('Password', res.msg);
-            else alert(res.msg);
-            return false;
-        }
-        showLoading(nickname + '님, 가입을 환영합니다!');
-        setTimeout(onSignupSuccess, 900);
+        showLoading('가입 처리 중...');
+        Promise.resolve(CBT_AUTH.signup(nickname, email, pw)).then(function (res) {
+            if (!res.ok) {
+                hideLoading();
+                if (res.msg.indexOf('닉네임') !== -1)      setErr('Nickname', res.msg);
+                else if (res.msg.indexOf('이메일') !== -1)  setErr('Email', res.msg);
+                else if (res.msg.indexOf('비밀번호') !== -1) setErr('Password', res.msg);
+                else alert(res.msg);
+                return;
+            }
+            showLoading(nickname + '님, 가입을 환영합니다!');
+            setTimeout(onSignupSuccess, 900);
+        }).catch(function (e) { hideLoading(); alert('가입 처리 중 오류가 났습니다. 잠시 후 다시 시도해 주세요.'); });
         return false;
     }
 
@@ -252,6 +255,7 @@
             },
             function(err) {
                 hideLoading();
+                if (err && err.msg) alert(err.msg);
             }
         );
     }
