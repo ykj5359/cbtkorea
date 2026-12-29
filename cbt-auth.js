@@ -22,6 +22,7 @@
     var SUPABASE_SDK_URL  = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js';
     var MEMBER_EMAIL_DOMAIN = 'member.cbtkorea.kr';   // 닉네임 계정용 내부 이메일 도메인 (실제 메일 발송 없음)
     var ADMIN_NICKNAMES   = ['ykj5359'];              // Supabase 계정(provider:'supabase')일 때만 인정
+    var ADMIN_USER_IDS    = ['be3e4409-6984-43d6-a00b-b283fbacd4b1']; // 운영자 카카오 계정(Supabase uid)
     var KAKAO_APP_KEY     = '6e17535219b4a0f4db5654e88297e303';   // Supabase 미설정 시 폴백용 Kakao JS 키
 
     var LS_SESSION   = 'cbt_session';
@@ -306,6 +307,7 @@
         isAdmin: function () {
             var u = this.getUser();
             if (!_isSbUser(u)) return false;
+            if (ADMIN_USER_IDS.indexOf(String(u.id || '')) !== -1) return true;
             return ADMIN_NICKNAMES.indexOf(String(u.nickname || '').toLowerCase()) !== -1;
         },
         onSync: function (cb) { window.addEventListener('cbt-sync', function (e) { cb(e.detail || {}); }); },
