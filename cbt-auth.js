@@ -17,8 +17,8 @@
     }
 
     /* ═══════════════════ 설정 ═══════════════════ */
-    var SUPABASE_URL      = 'https://YOUR-PROJECT-REF.supabase.co';   // Supabase > Settings > API > Project URL
-    var SUPABASE_ANON_KEY = '';                                        // Supabase > Settings > API > anon public key
+    var SUPABASE_URL      = 'https://jivsypxefzfmpyhynhbt.supabase.co';   // Supabase > Settings > API > Project URL
+    var SUPABASE_ANON_KEY = 'sb_publishable_3hTqFAWylwFItwFjil-dMA_ja-ktYmK';                                        // Supabase > Settings > API > anon public key
     var SUPABASE_SDK_URL  = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js';
     var MEMBER_EMAIL_DOMAIN = 'member.cbtkorea.kr';   // 닉네임 계정용 내부 이메일 도메인 (실제 메일 발송 없음)
     var ADMIN_NICKNAMES   = ['ykj5359'];              // Supabase 계정(provider:'supabase')일 때만 인정

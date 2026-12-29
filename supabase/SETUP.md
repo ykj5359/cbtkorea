@@ -1,4 +1,21 @@
-# Supabase 계정 동기화 설정 안내 (운영자용)
+# Supabase 계정 동기화 — 설정 현황 (2026-12-29)
+
+| 항목 | 상태 |
+|---|---|
+| 프로젝트 `cbtkorea` (ref `jivsypxefzfmpyhynhbt`, 서울 리전, Free) | ✅ 생성됨 |
+| 테이블/함수/RLS (`schema.sql`) + authenticated 권한 grant | ✅ 적용됨 |
+| 이메일 공급자: Confirm email OFF | ✅ |
+| URL 설정: Site URL + Redirect(login.html ×3) | ✅ |
+| 사이트 코드에 Project URL / publishable key 입력 | ✅ (`cbt-auth.js`, `cbt-auth-v3.js`) |
+| 카카오 디벨로퍼: Redirect URI `https://jivsypxefzfmpyhynhbt.supabase.co/auth/v1/callback` | ✅ 등록됨 |
+| Supabase Kakao 공급자: REST API 키 + Client Secret 입력, Enable | ⏳ 운영자가 직접 입력 |
+
+> 키 참고: 이 프로젝트는 신형 `sb_publishable_...` 키를 씁니다(구 anon JWT 와 동일 역할, 공개 가능).
+> `sb_secret_...` 키는 절대 사이트 코드나 외부에 넣지 마세요.
+
+---
+
+# (참고) 처음부터 다시 설정할 때의 전체 절차
 
 사이트 코드는 이미 Supabase 를 쓸 준비가 되어 있습니다. 아래 순서대로 진행한 뒤
 **Project URL** 과 **anon public key** 두 값을 알려주시면 코드에 넣어 배포합니다.

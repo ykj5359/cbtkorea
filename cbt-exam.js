@@ -191,15 +191,24 @@
     });
 
     /* 페이지 로드 시 북마크 상태 복원 */
-    $(function () {
+    function restoreBookmarkMarks() {
         var a = auth();
         if (!a || !a.isLoggedIn()) return;
         $('.exam-box').each(function () {
             var qId = $(this).attr('question-id') || ($(this).attr('id') || '').replace('#', '');
-            if (a.isBookmarked(qId)) {
-                $(this).find('.chk-question').addClass('cbt-bookmarked').text('체크됨');
-            }
+            var on = a.isBookmarked(qId);
+            var $b = $(this).find('.chk-question');
+            if (on && !$b.hasClass('cbt-bookmarked')) $b.addClass('cbt-bookmarked').text('체크됨');
+            else if (!on && $b.hasClass('cbt-bookmarked')) $b.removeClass('cbt-bookmarked').text('체크');
         });
+    }
+    $(function () {
+        var a = auth();
+        if (!a || !a.isLoggedIn()) return;
+        restoreBookmarkMarks();
+        // 서버 동기화(다른 기기에서 북마크한 문항) 반영
+        window.addEventListener('cbt-sync', restoreBookmarkMarks);
+        window.addEventListener('cbt-auth', restoreBookmarkMarks);
 
         // 로그인 안내 FAB 숨기기
         $('#cbt-fab-login').hide();
