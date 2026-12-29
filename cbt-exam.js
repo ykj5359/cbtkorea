@@ -202,6 +202,42 @@
             else if (!on && $b.hasClass('cbt-bookmarked')) $b.removeClass('cbt-bookmarked').text('체크');
         });
     }
+    /* 상단 네비 로그인 영역: 템플릿의 정적 [로그인][회원가입] 버튼을 실제 상태로 교체 */
+    function renderNavAuth() {
+        var a = auth();
+        var $box = $('nav .flex.items-center.space-x-4').first();
+        if (!$box.length) return;
+        var esc = function (s) { return String(s || '').replace(/[&<>"']/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); };
+        if (a && a.isLoggedIn()) {
+            var u = a.getUser() || {};
+            var synced = a.isSynced && a.isSynced();
+            var icon = synced ? '<i class="fas fa-cloud text-emerald-500 text-xs" title="기기 간 동기화 중"></i>' : '<i class="fas fa-mobile-alt text-gray-400 text-xs" title="이 기기에만 저장"></i>';
+            $box.html(
+                '<a href="../../mypage.html" class="flex items-center gap-2 text-sm font-medium text-gray-700 hover:text-blue-600">' +
+                (u.profileImage ? '<img src="' + esc(u.profileImage) + '" alt="" class="w-7 h-7 rounded-full object-cover">' : '<span class="w-7 h-7 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center">' + esc((u.nickname || '?').charAt(0)) + '</span>') +
+                '<span>' + esc(u.nickname || '회원') + '님</span>' + icon + '</a>' +
+                '<a href="../../mypage.html" class="text-sm font-bold text-blue-600 hover:underline">마이페이지</a>' +
+                '<button type="button" id="cbt-nav-logout" class="text-xs text-gray-400 hover:text-gray-600">로그아웃</button>'
+            );
+            $('#cbt-nav-logout').on('click', function () {
+                if (!confirm('로그아웃 하시겠습니까?')) return;
+                var r = a.logout && a.logout();
+                var done = function () { location.reload(); };
+                (r && typeof r.then === 'function') ? r.then(done, done) : done();
+            });
+        } else {
+            $box.html(
+                '<a href="../../login.html" class="text-sm font-medium text-gray-500 hover:text-gray-700">로그인</a>' +
+                '<a href="../../signup.html" class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-blue-700 transition">회원가입</a>'
+            );
+        }
+    }
+    $(function () {
+        renderNavAuth();
+        window.addEventListener('cbt-auth', renderNavAuth);
+        window.addEventListener('cbt-sync', renderNavAuth);
+    });
+
     $(function () {
         var a = auth();
         if (!a || !a.isLoggedIn()) return;
