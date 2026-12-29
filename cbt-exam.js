@@ -80,6 +80,10 @@
 
         /* 토스트 */
         '#cbt-toast { position:fixed; bottom:145px; left:50%; transform:translateX(-50%); background:#1e3a8a; color:#fff; padding:10px 22px; border-radius:999px; font-size:13px; font-weight:600; z-index:1100; transition:opacity .3s; white-space:nowrap; box-shadow:0 4px 12px rgba(0,0,0,.2); pointer-events:none; }',
+
+        /* 정답/오답 팝업(#alert_div): 화면 가운데 → 상단 가운데(고정 헤더 아래) */
+        'body #alert_div { top:80px !important; bottom:auto !important; transform:translate(-50%, 0) !important; }',
+        'body #alert_div .alert { padding:14px 40px; font-size:20px; }',
     ].join('\n');
 
     $('<style id="cbt-exam-css">').text(CSS).appendTo('head');
