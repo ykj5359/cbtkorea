@@ -147,6 +147,12 @@
     /* ═══════════════════════════════════════════════
        4. 체크(북마크) 버튼
     ═══════════════════════════════════════════════ */
+    /* 원본 템플릿의 옛 체크 핸들러($('.chk-question').click → alert("로그인후 사용가능합니다."))는
+       요소에 직접 바인딩돼 있어 위임 핸들러보다 먼저 실행된다. 템플릿 스크립트가 끝난 뒤 제거한다. */
+    function _dropLegacyCheckHandlers() { $('.chk-question, #add-bookmark').off('click'); }
+    $(function () { setTimeout(_dropLegacyCheckHandlers, 0); });
+    $(window).on('load', _dropLegacyCheckHandlers);
+
     $(document).on('click', '.chk-question', function (e) {
         e.stopPropagation();
         var a = auth();
