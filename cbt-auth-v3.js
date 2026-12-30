@@ -321,6 +321,14 @@
                 });
             });
         },
+        /* 운영자 전용: 도전! 한줄평 삭제 (서버에서 is_site_admin 검사) */
+        adminDeleteChallenge: function (id) {
+            if (!this.isAdmin()) return Promise.reject(new Error('운영자 계정이 아닙니다.'));
+            return _client().then(function (c) {
+                if (!c) throw new Error('서버 연결 불가');
+                return c.rpc('admin_delete_challenge', { p_id: id }).then(function (r) { if (r.error) throw new Error(r.error.message || '삭제 실패'); return true; });
+            });
+        },
         onSync: function (cb) { window.addEventListener('cbt-sync', function (e) { cb(e.detail || {}); }); },
         refresh: function () { var u = this.getUser(); return _isSbUser(u) ? _pull(u.id).then(function () { return _flush(); }) : Promise.resolve(); },
 

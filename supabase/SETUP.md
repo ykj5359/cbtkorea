@@ -91,3 +91,11 @@ anon key    : eyJhbGciOi...
 - DB 500MB, 월 활성 사용자 5만 명, 월 전송량 5GB → 현재 규모(하루 150명)에서는 충분합니다.
 - 7일간 API 요청이 전혀 없으면 프로젝트가 일시 정지됩니다. 매일 방문자가 있으면 해당 없음.
 - 사용량은 대시보드 **Reports** 에서 볼 수 있습니다.
+
+## 추가 SQL (2026-12-30 적용 완료)
+| 파일 | 내용 | 상태 |
+|---|---|---|
+| `supabase/visitors.sql` | 자체 방문자 집계: `record_visit`(anon), `admin_daily_visitors`(운영자), `is_site_admin` | 적용됨 |
+| `supabase/challenge.sql` | 도전! 한줄평: `post_challenge`(anon, 기기당 하루 3건), `list_challenges`(anon), `admin_delete_challenge`(운영자) | 적용됨 |
+
+운영자 판정(`is_site_admin`)은 카카오 계정 uid `be3e4409-…` 또는 프로필 닉네임 `ykj5359` 입니다. 운영자를 바꾸려면 두 SQL의 해당 값을 수정해 다시 실행하세요.

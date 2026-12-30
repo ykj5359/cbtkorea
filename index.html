@@ -78,7 +78,7 @@
 <!-- CANONICAL-CBT -->
 <link rel="canonical" href="https://cbtkorea.kr/">
 </head>
-<body>
+<body data-cbt-challenge-gate="1">
     <nav class="bg-white shadow-md sticky top-0 z-50">
         <div class="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8">
             <div class="flex justify-between h-14 sm:h-16 items-center gap-1 sm:gap-4">
@@ -920,7 +920,8 @@
         </div>
     </footer>
 
-    <script src="cbt-auth-v3.js?v=20261229"></script>
+    <script src="cbt-auth-v3.js?v=20261230"></script>
+    <script src="cbt-challenge.js?v=20261230"></script>
     <script>
         // 전체보기 토글
         document.getElementById('showAllPopular')?.addEventListener('click', function(e) {
