@@ -310,6 +310,17 @@
             if (ADMIN_USER_IDS.indexOf(String(u.id || '')) !== -1) return true;
             return ADMIN_NICKNAMES.indexOf(String(u.nickname || '').toLowerCase()) !== -1;
         },
+        /* 운영자 전용: 최근 N일 일별 방문자/페이지뷰 (서버에서 auth.uid 로 권한 검사) → [{day, users, views}] */
+        adminVisitors: function (days) {
+            if (!this.isAdmin()) return Promise.reject(new Error('운영자 계정이 아닙니다.'));
+            return _client().then(function (c) {
+                if (!c) throw new Error('서버 연결 불가');
+                return c.rpc('admin_daily_visitors', { p_days: days || 14 }).then(function (r) {
+                    if (r.error) throw new Error(r.error.message || '조회 실패');
+                    return (r.data || []).map(function (x) { return { date: x.day, users: x.users, views: x.views }; });
+                });
+            });
+        },
         onSync: function (cb) { window.addEventListener('cbt-sync', function (e) { cb(e.detail || {}); }); },
         refresh: function () { var u = this.getUser(); return _isSbUser(u) ? _pull(u.id).then(function () { return _flush(); }) : Promise.resolve(); },
 
@@ -650,6 +661,31 @@
         }
     }
 
+    /* ═══════════════════ 방문자 집계(자체) ═══════════════════ */
+    /* 하루(KST) 1회 고유 방문자 + 페이지뷰를 Supabase RPC(record_visit)로 기록. SDK 없이 가벼운 fetch 한 번.
+       식별자는 무작위 ID(cbt_vid)만 보내며 개인정보는 포함하지 않음. 운영자(ADMIN)만 집계를 조회할 수 있음. */
+    var LS_VID = 'cbt_vid';
+    function _visitorId() {
+        var v = null;
+        try { v = localStorage.getItem(LS_VID); } catch (e) {}
+        if (v && v.length >= 8) return v;
+        v = 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 8);
+        try { localStorage.setItem(LS_VID, v); } catch (e) {}
+        return v;
+    }
+    function _trackVisit() {
+        if (!_hasSupabase() || !window.fetch) return;
+        if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return;   // 로컬 개발은 제외
+        if (window.__cbtVisitTracked) return; window.__cbtVisitTracked = true;
+        try {
+            fetch(SUPABASE_URL + '/rest/v1/rpc/record_visit', {
+                method: 'POST', keepalive: true,
+                headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ p_vid: _visitorId() })
+            }).catch(function () {});
+        } catch (e) {}
+    }
+
     /* ═══════════════════ 초기화 ═══════════════════ */
     /* 레거시 세션 정리: 과거 모듈이 만들어낸 가짜 카카오 세션(kakao_<timestamp>, 닉네임 ykj5359) 제거 */
     (function () {
@@ -659,6 +695,7 @@
 
     function _onReady() {
         _updateNav(); _highlightQnet();
+        _trackVisit();
         if (_hasSupabase()) {
             _client().then(function (c) {
                 if (!c) return;
