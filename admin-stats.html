@@ -129,28 +129,29 @@
 
         function render(n) {
             var days = all.slice(-n);
-            var total = days.reduce(function (s, d) { return s + d.users; }, 0);
-            var max = days.reduce(function (m, d) { return d.users > m.users ? d : m; }, days[0]);
+            var known = days.filter(function (d) { return d.users != null; });
+            var total = known.reduce(function (s, d) { return s + d.users; }, 0);
+            var max = known.reduce(function (m, d) { return d.users > m.users ? d : m; }, known[0] || days[0]);
             var last = days[days.length - 1];
             document.getElementById('kTotal').textContent = fmt(total);
-            document.getElementById('kAvg').textContent = fmt(Math.round(total / days.length));
-            document.getElementById('kMax').textContent = fmt(max.users);
+            document.getElementById('kAvg').textContent = known.length ? fmt(Math.round(total / known.length)) : '-';
+            document.getElementById('kMax').textContent = max.users == null ? '-' : fmt(max.users);
             document.getElementById('kMaxL').textContent = '최다 방문일 · ' + mmdd(max.date) + '(' + dow(max.date) + ')';
-            document.getElementById('kLast').textContent = fmt(last.users);
+            document.getElementById('kLast').textContent = last.users == null ? '-' : fmt(last.users);
             document.getElementById('kLastL').textContent = (last.live ? '오늘(실시간) · ' : '최근 집계일 · ') + mmdd(last.date) + '(' + dow(last.date) + ')';
             document.getElementById('kTotalL').textContent = '최근 ' + n + '일 합계 (일별 방문자 합)';
 
             var tb = document.getElementById('tbody'); tb.innerHTML = '';
             days.slice().reverse().forEach(function (d, i, arr) {
                 var prev = arr[i + 1];
-                var diff = prev ? d.users - prev.users : null;
+                var diff = (prev && d.users != null && prev.users != null) ? d.users - prev.users : null;
                 var dtxt = diff === null ? '-' : (diff > 0 ? '+' : '') + fmt(diff);
                 var cls = diff === null ? 'text-gray-400' : diff > 0 ? 'text-green-600' : diff < 0 ? 'text-red-500' : 'text-gray-500';
                 var wk = dow(d.date);
                 tb.insertAdjacentHTML('beforeend',
                     '<tr><td class="font-medium text-gray-800">' + d.date + '</td>' +
                     '<td class="' + (wk === '일' ? 'text-red-500' : wk === '토' ? 'text-blue-500' : 'text-gray-600') + '">' + wk + '</td>' +
-                    '<td class="text-right font-bold text-gray-900">' + fmt(d.users) + '명</td>' +
+                    '<td class="text-right font-bold text-gray-900">' + (d.users == null ? '<span class="text-gray-400 font-normal">집계 전</span>' : fmt(d.users) + '명') + '</td>' +
                     '<td class="text-right text-gray-600">' + (d.views == null ? '-' : fmt(d.views)) + '</td>' +
                     '<td class="text-right ' + cls + '">' + dtxt + '</td></tr>');
             });
@@ -190,9 +191,13 @@
             ga.days.forEach(function (d) { map[d.date] = d; });
             if (live && live.length) {
                 var first = live[0].date;
+                var today = live[live.length - 1].date;
                 live.forEach(function (d) {
-                    /* 자체 집계 시작 전(0명)인 날은 GA4 수치 유지, 그 외는 자체 집계 우선 */
-                    if (d.users === 0 && map[d.date] && map[d.date].users > 0) return;
+                    /* 자체 집계가 0인 과거 날짜: GA4 수치가 있으면 유지, 없으면 '집계 전'으로 표시 */
+                    if (d.users === 0 && d.date < today) {
+                        if (map[d.date] && map[d.date].users > 0) return;
+                        map[d.date] = { date: d.date, users: null, views: null, pending: true }; return;
+                    }
                     map[d.date] = { date: d.date, users: d.users, views: d.views, live: true };
                 });
             }
