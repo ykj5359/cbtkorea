@@ -12,7 +12,8 @@
     var LS_DONE = 'cbt_challenge_done';     // 마지막 작성 시각(ms)
     var LS_VID  = 'cbt_vid';
     var REPROMPT_DAYS = 30;                 // 이 기간이 지나면 메인 방문 시 다시 한줄평 요청
-    var EXAMPLES = [
+    var EXAMPLE_COUNT = 6;                  // 게이트에 보여줄 실제 최신 한줄평 개수
+    var EXAMPLES = [                        // 실제 한줄평이 아직 없을 때만 쓰는 기본 예시
         ['나는 오늘 100문제 풀고 간다!', '민숙이'],
         ['건설기계기사합격! 도전!!!', '망치돌'],
         ['하늘이 나에게 준 최고의 기회!', '믿음뿐으로'],
@@ -57,6 +58,15 @@
         if (d < 7 * 86400e3) return Math.floor(d / 86400e3) + '일 전';
         var dt = new Date(t); return (dt.getMonth() + 1) + '/' + dt.getDate();
     }
+    function exampleItems(list) {        // list: [[message, nickname], ...]
+        return list.map(function (x) { return '<li data-m="' + esc(x[0]) + '">' + esc(x[0]) + ' <span>/ ' + esc(x[1]) + '</span></li>'; }).join('');
+    }
+    function latestExamples() {           // 실제 방문자들이 남긴 최신 한줄평 → 없으면 기본 예시
+        return rpc('list_challenges', { p_limit: EXAMPLE_COUNT }).then(function (rows) {
+            rows = (rows || []).filter(function (r) { return r && r.message && r.nickname; });
+            return rows.length ? { live: true, items: rows.map(function (r) { return [r.message, r.nickname]; }) } : { live: false, items: EXAMPLES };
+        }).catch(function () { return { live: false, items: EXAMPLES }; });
+    }
     function toast(msg) {
         var t = document.getElementById('cbt-ch-toast');
         if (!t) { t = document.createElement('div'); t.id = 'cbt-ch-toast'; document.body.appendChild(t); }
@@ -72,6 +82,9 @@
         '#cbt-ch-gate .head { background:linear-gradient(135deg,#1e3a8a,#2563eb); color:#fff; padding:22px 24px 18px; }',
         '#cbt-ch-gate .head h2 { margin:0; font-size:22px; font-weight:800; letter-spacing:-.3px; }',
         '#cbt-ch-gate .head p { margin:6px 0 0; font-size:13.5px; color:#dbeafe; line-height:1.5; }',
+        '#cbt-ch-gate .head p.tip { margin-top:10px; padding:8px 12px; background:rgba(255,255,255,.14); border-radius:10px; color:#fef3c7; font-size:13px; }',
+        '#cbt-ch-gate .head p.tip b { color:#fde68a; }',
+        '#cbt-ch-gate .ex li.loading { color:#94a3b8; cursor:default; } #cbt-ch-gate .ex li.loading::before { content:"…"; color:#94a3b8; }',
         '#cbt-ch-gate .body { padding:20px 24px 8px; }',
         '#cbt-ch-gate label { display:block; font-size:13px; font-weight:700; color:#374151; margin:0 0 6px; }',
         '#cbt-ch-gate textarea, #cbt-ch-gate input { width:100%; box-sizing:border-box; border:1.5px solid #d1d5db; border-radius:10px; padding:11px 13px; font-size:15px; font-family:inherit; outline:none; transition:border .15s, box-shadow .15s; }',
@@ -133,21 +146,22 @@
         wrap.innerHTML =
             '<div class="box">' +
               '<div class="head"><h2 id="cbt-ch-title">🔥 도전! 한줄평</h2>' +
-              '<p>오늘 공부를 시작하기 전에, 나만의 각오나 공부 명언을 한 줄 남겨 주세요.<br>남겨 주신 한줄평은 <b>커뮤니티 &gt; 도전! 한줄평</b> 게시판에 바로 올라갑니다.</p></div>' +
+              '<p>오늘 공부를 시작하기 전에, 나만의 각오나 공부 명언을 한 줄 남겨 주세요.<br>남겨 주신 한줄평은 <b>커뮤니티 &gt; 도전! 한줄평</b> 게시판에 바로 올라갑니다.</p>' +
+              '<p class="tip">💡 <b>긍정적인 도전! 글</b>로 적어 주세요. 합격 다짐, 오늘의 목표, 나와 다른 수험생을 응원하는 한마디면 충분합니다.</p></div>' +
               '<form class="body" id="cbt-ch-form" novalidate>' +
                 '<label for="cbt-ch-msg">도전 한줄평 · 하고 싶은 말</label>' +
-                '<textarea id="cbt-ch-msg" maxlength="80" placeholder="예) 나는 오늘 100문제 풀고 간다!" required></textarea>' +
+                '<textarea id="cbt-ch-msg" maxlength="80" placeholder="예) 나는 오늘 100문제 풀고 간다! (긍정적인 도전 글로 적어 주세요)" required></textarea>' +
                 '<div class="cnt"><span id="cbt-ch-cnt">0</span>/80</div>' +
                 '<label for="cbt-ch-nick">닉네임</label>' +
                 '<input id="cbt-ch-nick" maxlength="20" placeholder="예) 민숙이" value="' + esc(nick) + '" required autocomplete="nickname">' +
                 '<div class="err" id="cbt-ch-err"></div>' +
-                '<div class="ex"><b>이렇게 남겨 보세요 (누르면 입력됩니다)</b><ul>' +
-                  EXAMPLES.map(function (x) { return '<li data-m="' + esc(x[0]) + '">' + esc(x[0]) + ' <span>/ ' + esc(x[1]) + '</span></li>'; }).join('') +
+                '<div class="ex"><b id="cbt-ch-ex-title">최근 도전! 한줄평 (누르면 입력됩니다)</b><ul id="cbt-ch-ex-list">' +
+                  '<li class="loading">최신 한줄평을 불러오는 중…</li>' +
                 '</ul></div>' +
               '</form>' +
               '<div class="foot">' +
                 '<button type="submit" form="cbt-ch-form" class="btn" id="cbt-ch-btn">✍️ 한줄평 남기고 입장하기</button>' +
-                '<p class="note"><strong>도전! 한줄평을 작성해야 입장할 수 있습니다.</strong><br>작성한 내용은 모든 방문자에게 공개되며, 닉네임만 함께 표시됩니다.</p>' +
+                '<p class="note"><strong>도전! 한줄평을 작성해야 입장할 수 있습니다.</strong><br>작성한 내용은 모든 방문자에게 공개되며, 닉네임만 함께 표시됩니다.<br>비방·욕설·광고 글은 운영자가 삭제할 수 있습니다.</p>' +
               '</div>' +
             '</div>';
         document.body.appendChild(wrap);
@@ -156,6 +170,12 @@
         var $msg = wrap.querySelector('#cbt-ch-msg'), $nick = wrap.querySelector('#cbt-ch-nick'),
             $err = wrap.querySelector('#cbt-ch-err'), $btn = wrap.querySelector('#cbt-ch-btn'), $cnt = wrap.querySelector('#cbt-ch-cnt');
         $msg.addEventListener('input', function () { $cnt.textContent = $msg.value.length; });
+        latestExamples().then(function (ex) {       // 실제 방문자들의 최신 한줄평을 예시로 표시
+            var $ul = wrap.querySelector('#cbt-ch-ex-list'), $tt = wrap.querySelector('#cbt-ch-ex-title');
+            if (!$ul) return;
+            $ul.innerHTML = exampleItems(ex.items);
+            if ($tt) $tt.textContent = ex.live ? '방문자들이 남긴 최근 도전! 한줄평 (누르면 입력됩니다)' : '이렇게 남겨 보세요 (누르면 입력됩니다)';
+        });
         wrap.querySelector('.ex').addEventListener('click', function (e) {
             var li = e.target.closest('li[data-m]'); if (!li) return;
             $msg.value = li.getAttribute('data-m'); $cnt.textContent = $msg.value.length; ($nick.value ? $msg : $nick).focus();
@@ -187,7 +207,7 @@
                 '<button type="button" id="cbt-ch-toggle" class="text-sm font-semibold text-blue-600 hover:underline">나도 한줄평 남기기</button>' +
               '</div>' +
               '<form class="ch-form hidden mb-4 p-4 rounded-xl bg-blue-50 border border-blue-100 space-y-2" id="cbt-ch-bform" novalidate>' +
-                '<textarea id="cbt-ch-bmsg" maxlength="80" placeholder="도전 한줄평 · 하고 싶은 말 (예: 밥대신 문제먹자)" required></textarea>' +
+                '<textarea id="cbt-ch-bmsg" maxlength="80" placeholder="긍정적인 도전! 한줄평 · 하고 싶은 말 (예: 밥대신 문제먹자)" required></textarea>' +
                 '<div class="flex gap-2">' +
                   '<input id="cbt-ch-bnick" maxlength="20" placeholder="닉네임" value="' + esc(myNickname()) + '" required class="flex-1">' +
                   '<button type="submit" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-bold whitespace-nowrap hover:bg-blue-700" id="cbt-ch-bbtn">등록</button>' +
@@ -247,5 +267,5 @@
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 
-    window.CBT_CHALLENGE = { open: openGate, post: submit, list: function (n) { return rpc('list_challenges', { p_limit: n || 50 }); } };
+    window.CBT_CHALLENGE = { open: openGate, post: submit, examples: latestExamples, list: function (n) { return rpc('list_challenges', { p_limit: n || 50 }); } };
 })();
