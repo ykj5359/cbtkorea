@@ -99,3 +99,5 @@ anon key    : eyJhbGciOi...
 | `supabase/challenge.sql` | 도전! 한줄평: `post_challenge`(anon, 기기당 하루 3건), `list_challenges`(anon), `admin_delete_challenge`(운영자) | 적용됨 |
 
 운영자 판정(`is_site_admin`)은 카카오 계정 uid `be3e4409-…` 또는 프로필 닉네임 `ykj5359` 입니다. 운영자를 바꾸려면 두 SQL의 해당 값을 수정해 다시 실행하세요.
+
+| searches.sql (2026-12-31 적용 완료) | `site_searches` + `record_search`(anon) / `admin_top_searches`(운영자) — 메인 검색어·클릭한 시험종목 인기 집계, 관리자 통계 페이지 '인기 검색어' 섹션 |

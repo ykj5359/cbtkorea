@@ -321,6 +321,20 @@
                 });
             });
         },
+        /* 검색어/시험종목 클릭 기록 (누구나, 익명) */
+        trackSearch: function (q, hits) { _trackSearch('search', q, hits); },
+        trackSubject: function (name) { _trackSearch('subject', name); },
+        /* 운영자 전용: 인기 검색어/종목 (kind: 'search' | 'subject') */
+        adminTopSearches: function (kind, days, limit) {
+            if (!this.isAdmin()) return Promise.reject(new Error('운영자 계정이 아닙니다.'));
+            return _client().then(function (c) {
+                if (!c) throw new Error('서버 연결 불가');
+                return c.rpc('admin_top_searches', { p_kind: kind || 'search', p_days: days || 7, p_limit: limit || 30 }).then(function (r) {
+                    if (r.error) throw new Error(r.error.message || '조회 실패');
+                    return (r.data || []).map(function (x) { return { keyword: x.keyword, count: x.cnt, visitors: x.visitors, lastDay: x.last_day }; });
+                });
+            });
+        },
         /* 운영자 전용: 도전! 한줄평 삭제 (서버에서 is_site_admin 검사) */
         adminDeleteChallenge: function (id) {
             if (!this.isAdmin()) return Promise.reject(new Error('운영자 계정이 아닙니다.'));
@@ -690,6 +704,21 @@
                 method: 'POST', keepalive: true,
                 headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
                 body: JSON.stringify({ p_vid: _visitorId() })
+            }).catch(function () {});
+        } catch (e) {}
+    }
+
+    /* 검색어('search') / 클릭한 시험종목('subject') 기록 → 운영자 통계 '인기 검색어'. 키워드와 무작위 ID만 전송. */
+    function _trackSearch(kind, q, hits) {
+        if (!_hasSupabase() || !window.fetch) return;
+        if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return;
+        q = String(q == null ? '' : q).replace(/\s+/g, ' ').trim();
+        if (!q || q.length > 40 || (kind !== 'search' && kind !== 'subject')) return;
+        try {
+            fetch(SUPABASE_URL + '/rest/v1/rpc/record_search', {
+                method: 'POST', keepalive: true,
+                headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ p_kind: kind, p_q: q, p_vid: _visitorId(), p_hits: (typeof hits === 'number' ? hits : null) })
             }).catch(function () {});
         } catch (e) {}
     }

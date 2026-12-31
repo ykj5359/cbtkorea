@@ -91,6 +91,29 @@
                 </table>
             </div>
 
+            <!-- 인기 검색어 / 많이 찾는 시험종목 -->
+            <div class="bg-white border border-gray-200 rounded-2xl p-5 mb-6" id="topBox">
+                <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
+                    <h2 class="font-bold text-gray-800"><i class="fas fa-magnifying-glass-chart text-blue-600 mr-2"></i>인기 검색어 · 많이 찾는 시험종목</h2>
+                    <div class="flex gap-2" id="topRange">
+                        <button class="seg active" data-days="7">최근 7일</button>
+                        <button class="seg" data-days="30">최근 30일</button>
+                        <button class="seg" data-days="90">최근 90일</button>
+                    </div>
+                </div>
+                <div class="grid md:grid-cols-2 gap-5">
+                    <div>
+                        <h3 class="text-sm font-bold text-gray-700 mb-2">🔎 메인 검색창에 입력한 키워드</h3>
+                        <table class="w-full text-left text-sm"><thead class="bg-gray-50 text-gray-500 text-xs uppercase"><tr><th>#</th><th>검색어</th><th class="text-right">검색</th><th class="text-right">방문자</th></tr></thead><tbody id="topSearch"><tr><td colspan="4" class="text-center text-gray-400 py-6">불러오는 중…</td></tr></tbody></table>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-bold text-gray-700 mb-2">📚 메인 목록에서 클릭한 시험종목</h3>
+                        <table class="w-full text-left text-sm"><thead class="bg-gray-50 text-gray-500 text-xs uppercase"><tr><th>#</th><th>시험종목</th><th class="text-right">클릭</th><th class="text-right">방문자</th></tr></thead><tbody id="topSubject"><tr><td colspan="4" class="text-center text-gray-400 py-6">불러오는 중…</td></tr></tbody></table>
+                    </div>
+                </div>
+                <p class="text-xs text-gray-400 mt-3">검색어는 소문자로 정규화되며, 같은 방문자가 같은 날 같은 키워드를 여러 번 입력해도 1건으로 셉니다. 집계는 2026-12-31부터 시작됐습니다.</p>
+            </div>
+
             <div class="text-sm text-gray-500 bg-blue-50 border border-blue-100 rounded-xl p-4">
                 <p class="font-semibold text-blue-800 mb-1"><i class="fas fa-circle-info mr-1"></i>데이터 안내</p>
                 <ul class="list-disc pl-5 space-y-1">
@@ -102,7 +125,7 @@
         </div>
     </main>
 
-    <script src="cbt-auth-v3.js?v=20261230b"></script>
+    <script src="cbt-auth-v3.js?v=20261231"></script>
     <script>
     (function () {
         /* 운영자 판정: Supabase 계정(서버 인증)으로 로그인한 ykj5359 만 인정 (cbt-auth.js ADMIN_NICKNAMES) */
@@ -169,6 +192,33 @@
                 }
             });
         }
+
+        /* 인기 검색어 / 시험종목 */
+        function topRows(rows, emptyMsg) {
+            if (!rows || !rows.length) return '<tr><td colspan="4" class="text-center text-gray-400 py-6">' + emptyMsg + '</td></tr>';
+            var max = rows[0].count || 1;
+            return rows.map(function (r, i) {
+                return '<tr class="border-t border-gray-100"><td class="py-1.5 pr-2 text-gray-400 w-6">' + (i + 1) + '</td>' +
+                    '<td class="py-1.5 pr-2"><div class="font-medium text-gray-800 break-all">' + esc(r.keyword) + '</div>' +
+                    '<div class="h-1 rounded bg-blue-100 mt-1"><div class="h-1 rounded bg-blue-500" style="width:' + Math.max(4, Math.round(r.count / max * 100)) + '%"></div></div></td>' +
+                    '<td class="py-1.5 text-right font-semibold">' + fmt(r.count) + '</td><td class="py-1.5 text-right text-gray-500">' + fmt(r.visitors) + '</td></tr>';
+            }).join('');
+        }
+        function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+        function loadTop(days) {
+            if (!window.CBT_AUTH || !CBT_AUTH.adminTopSearches) return;
+            var $s = document.getElementById('topSearch'), $j = document.getElementById('topSubject');
+            CBT_AUTH.adminTopSearches('search', days, 30).then(function (rows) { $s.innerHTML = topRows(rows, '아직 기록된 검색어가 없습니다.'); })
+                .catch(function (e) { $s.innerHTML = '<tr><td colspan="4" class="text-center text-red-400 py-6">' + esc(e.message) + '</td></tr>'; });
+            CBT_AUTH.adminTopSearches('subject', days, 30).then(function (rows) { $j.innerHTML = topRows(rows, '아직 기록된 클릭이 없습니다.'); })
+                .catch(function (e) { $j.innerHTML = '<tr><td colspan="4" class="text-center text-red-400 py-6">' + esc(e.message) + '</td></tr>'; });
+        }
+        document.getElementById('topRange').addEventListener('click', function (e) {
+            var b = e.target.closest('button[data-days]'); if (!b) return;
+            this.querySelectorAll('.seg').forEach(function (x) { x.classList.remove('active'); });
+            b.classList.add('active'); loadTop(+b.dataset.days);
+        });
+        loadTop(7);
 
         document.getElementById('rangeBtns').addEventListener('click', function (e) {
             var b = e.target.closest('button[data-days]'); if (!b) return;

@@ -920,7 +920,7 @@
         </div>
     </footer>
 
-    <script src="cbt-auth-v3.js?v=20261230b"></script>
+    <script src="cbt-auth-v3.js?v=20261231"></script>
     <script src="cbt-challenge.js?v=20261231"></script>
     <script>
         // 전체보기 토글
@@ -1014,8 +1014,20 @@
                     empty.classList.add('hidden');
                 }
             }
+            // 운영자 통계용 기록: Enter/버튼 검색은 즉시, 타이핑은 1.5초 멈추면 기록(같은 날 같은 키워드는 서버에서 1건만)
+            const track = () => {
+                const raw = input.value.trim(); if (raw.length < 2 || !window.CBT_AUTH || !CBT_AUTH.trackSearch) return;
+                const hits = [...list.querySelectorAll(':scope > div')].filter(d => d.style.display !== 'none').length;
+                CBT_AUTH.trackSearch(raw, hits);
+            };
+            let trackTmr = null;
+            list.addEventListener('click', e => {
+                const a = e.target.closest('a'); if (!a || !window.CBT_AUTH || !CBT_AUTH.trackSubject) return;
+                CBT_AUTH.trackSubject(a.textContent.trim());
+            });
             function search(instant) {
                 filter();
+                clearTimeout(trackTmr); track();
                 const nav = document.querySelector('nav');
                 const offset = (nav ? nav.offsetHeight : 64) + 16;
                 const y = box.getBoundingClientRect().top + window.pageYOffset - offset;
@@ -1024,7 +1036,7 @@
                 setTimeout(() => box.classList.remove('ring-4', 'ring-blue-300'), 1500);
                 input.blur();
             }
-            input.addEventListener('input', filter);
+            input.addEventListener('input', () => { filter(); clearTimeout(trackTmr); trackTmr = setTimeout(track, 1500); });
             input.addEventListener('keydown', e => {
                 if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); search(); }
             });
