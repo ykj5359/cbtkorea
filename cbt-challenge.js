@@ -102,6 +102,7 @@
         '#cbt-ch-gate .foot { padding:14px 24px 20px; }',
         '#cbt-ch-gate .btn { width:100%; border:0; border-radius:12px; padding:14px; font-size:16px; font-weight:800; color:#fff; background:linear-gradient(135deg,#f59e0b,#ef4444); cursor:pointer; box-shadow:0 8px 20px rgba(239,68,68,.3); transition:transform .1s, opacity .15s; }',
         '#cbt-ch-gate .btn:hover { transform:translateY(-1px); } #cbt-ch-gate .btn:disabled { opacity:.6; cursor:default; transform:none; }',
+        '#cbt-ch-gate .note a { color:#6b7280; text-decoration:underline; }',
         '#cbt-ch-gate .note { text-align:center; font-size:12.5px; color:#6b7280; margin:12px 0 0; line-height:1.5; }',
         '#cbt-ch-gate .note strong { color:#b91c1c; }',
         '#cbt-ch-toast { position:fixed; left:50%; bottom:40px; transform:translate(-50%, 20px); background:#111827; color:#fff; padding:12px 22px; border-radius:999px; font-size:14px; font-weight:600; z-index:2100; opacity:0; pointer-events:none; transition:all .25s; box-shadow:0 8px 24px rgba(0,0,0,.3); max-width:92vw; text-align:center; }',
@@ -136,6 +137,7 @@
         if (!document.body || document.body.getAttribute('data-cbt-challenge-gate') !== '1') return false;
         if (/[?&]nogate=1/.test(location.search)) return false;
         if (/bot|crawl|spider|slurp|bingpreview|facebookexternalhit|lighthouse|headless/i.test(navigator.userAgent)) return false;   // 검색엔진/미리보기 제외
+        try { if (sessionStorage.getItem('cbt_challenge_skip')) return false; } catch (e) {}   // 이번 방문에서 건너뜀
         var last = 0; try { last = parseInt(localStorage.getItem(LS_DONE) || '0', 10) || 0; } catch (e) {}
         return (Date.now() - last) > REPROMPT_DAYS * 86400e3;
     }
@@ -161,7 +163,7 @@
               '</form>' +
               '<div class="foot">' +
                 '<button type="submit" form="cbt-ch-form" class="btn" id="cbt-ch-btn">✍️ 한줄평 남기고 입장하기</button>' +
-                '<p class="note"><strong>도전! 한줄평을 작성해야 입장할 수 있습니다.</strong><br>작성한 내용은 모든 방문자에게 공개되며, 닉네임만 함께 표시됩니다.<br>비방·욕설·광고 글은 운영자가 삭제할 수 있습니다.</p>' +
+                '<p class="note"><strong>한줄평을 남기고 입장해 주세요.</strong> 바쁘시면 <a href="#" id="cbt-ch-skip">나중에 쓸게요</a><br>작성한 내용은 모든 방문자에게 공개되며, 닉네임만 함께 표시됩니다.<br>비방·욕설·광고 글은 운영자가 삭제할 수 있습니다.</p>' +
               '</div>' +
             '</div>';
         document.body.appendChild(wrap);
@@ -169,6 +171,10 @@
 
         var $msg = wrap.querySelector('#cbt-ch-msg'), $nick = wrap.querySelector('#cbt-ch-nick'),
             $err = wrap.querySelector('#cbt-ch-err'), $btn = wrap.querySelector('#cbt-ch-btn'), $cnt = wrap.querySelector('#cbt-ch-cnt');
+        wrap.querySelector('#cbt-ch-skip').addEventListener('click', function (e) {
+            e.preventDefault(); try { sessionStorage.setItem('cbt_challenge_skip', '1'); } catch (x) {}
+            document.body.style.overflow = prevOverflow; wrap.remove();
+        });
         $msg.addEventListener('input', function () { $cnt.textContent = $msg.value.length; });
         latestExamples().then(function (ex) {       // 실제 방문자들의 최신 한줄평을 예시로 표시
             var $ul = wrap.querySelector('#cbt-ch-ex-list'), $tt = wrap.querySelector('#cbt-ch-ex-title');
