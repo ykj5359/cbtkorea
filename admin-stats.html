@@ -114,6 +114,27 @@
                 <p class="text-xs text-gray-400 mt-3">검색어는 소문자로 정규화되며, 같은 방문자가 같은 날 같은 키워드를 여러 번 입력해도 1건으로 셉니다. 집계는 2026-12-31부터 시작됐습니다.</p>
             </div>
 
+            <div class="bg-white border border-gray-200 rounded-2xl p-5 mb-6" id="ipBox">
+                <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
+                    <h2 class="font-bold text-gray-800"><i class="fas fa-network-wired text-blue-600 mr-2"></i>IP별 트래픽 · 차단</h2>
+                    <div class="flex gap-2" id="ipRange">
+                        <button class="seg active" data-days="1">오늘</button>
+                        <button class="seg" data-days="7">최근 7일</button>
+                        <button class="seg" data-days="30">최근 30일</button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm whitespace-nowrap"><thead class="bg-gray-50 text-gray-500 text-xs uppercase"><tr><th class="py-2 pr-3">IP</th><th class="pr-3">계정</th><th class="text-right pr-3">종목 수</th><th class="text-right pr-3">하루 최대</th><th class="text-right pr-3">페이지뷰</th><th class="pr-3">마지막 열람</th><th class="pr-3">상태</th><th></th></tr></thead><tbody id="ipBody"></tbody></table>
+                </div>
+                <form id="ipManual" class="flex gap-2 mt-4 flex-wrap items-center text-sm">
+                    <input id="ipManualInput" class="border border-gray-300 rounded-lg px-3 py-1.5 w-56" placeholder="IP 직접 입력 (예: 1.2.3.4)" required>
+                    <button class="bg-red-600 text-white rounded-lg px-3 py-1.5 font-semibold">차단</button>
+                    <button type="button" id="ipManualUnblock" class="bg-gray-200 text-gray-700 rounded-lg px-3 py-1.5 font-semibold">해제</button>
+                    <span id="ipMsg" class="text-xs text-gray-500"></span>
+                </form>
+                <p class="text-xs text-gray-400 mt-3">시험 페이지를 연 IP 기준 집계입니다. 한 IP 가 하루에 서로 다른 시험종목 100개 이상을 열면 7일간 자동 차단되어 시험 페이지 대신 안내문이 표시됩니다. 검색엔진 봇과 운영자 계정은 집계·차단에서 제외됩니다. 수동 차단은 해제할 때까지 유지됩니다.</p>
+            </div>
+
             <div class="text-sm text-gray-500 bg-blue-50 border border-blue-100 rounded-xl p-4">
                 <p class="font-semibold text-blue-800 mb-1"><i class="fas fa-circle-info mr-1"></i>데이터 안내</p>
                 <ul class="list-disc pl-5 space-y-1">
@@ -125,10 +146,10 @@
         </div>
     </main>
 
-    <script src="cbt-auth-v3.js?v=20261231"></script>
+    <script src="cbt-auth-v3.js?v=20270102"></script>
     <script>
     (function () {
-        /* 운영자 판정: Supabase 계정(서버 인증)으로 로그인한 ykj5359 만 인정 (cbt-auth.js ADMIN_NICKNAMES) */
+        /* 운영자 판정: 운영자 카카오 계정(Supabase uid)만 인정 (cbt-auth.js ADMIN_NICKNAMES) */
         function isAdmin() { return !!(window.CBT_AUTH && CBT_AUTH.isAdmin && CBT_AUTH.isAdmin()); }
         var denied = document.getElementById('denied'), stats = document.getElementById('stats');
         if (!isAdmin()) {
@@ -213,6 +234,41 @@
             CBT_AUTH.adminTopSearches('subject', days, 30).then(function (rows) { $j.innerHTML = topRows(rows, '아직 기록된 클릭이 없습니다.'); })
                 .catch(function (e) { $j.innerHTML = '<tr><td colspan="4" class="text-center text-red-400 py-6">' + esc(e.message) + '</td></tr>'; });
         }
+        /* IP별 트래픽 · 차단 */
+        var ipDays = 1;
+        function loadIp(days) {
+            ipDays = days;
+            var $b = document.getElementById('ipBody');
+            CBT_AUTH.adminIpTraffic(days).then(function (rows) {
+                if (!rows.length) { $b.innerHTML = '<tr><td colspan="8" class="text-center text-gray-400 py-6">아직 기록이 없습니다.</td></tr>'; return; }
+                $b.innerHTML = rows.map(function (r) {
+                    var warn = r.peak_day_subjects >= 50 ? ' text-red-600 font-bold' : '';
+                    return '<tr class="border-t border-gray-100"><td class="py-1.5 pr-3 font-mono">' + esc(r.ip) + '</td><td class="pr-3">' + esc(r.nicknames || '비회원') + '</td>' +
+                        '<td class="text-right pr-3">' + fmt(r.subjects) + '</td><td class="text-right pr-3' + warn + '">' + fmt(r.peak_day_subjects) + '</td><td class="text-right pr-3">' + fmt(r.hits) + '</td>' +
+                        '<td class="pr-3 text-gray-500">' + new Date(r.last_at).toLocaleString('ko-KR', { hour12: false }).replace(/:\d\d$/, '') + '</td>' +
+                        '<td class="pr-3">' + (r.blocked ? '<span class="text-red-600 font-semibold" title="' + esc(r.block_reason) + '">차단' + (r.block_expires ? ' (' + new Date(r.block_expires).toLocaleDateString('ko-KR') + '까지)' : '') + '</span>' : '<span class="text-green-600">정상</span>') + '</td>' +
+                        '<td><button data-ip="' + esc(r.ip) + '" data-block="' + (r.blocked ? 0 : 1) + '" class="text-xs px-2 py-1 rounded ' + (r.blocked ? 'bg-gray-200 text-gray-700' : 'bg-red-50 text-red-600') + '">' + (r.blocked ? '해제' : '차단') + '</button></td></tr>';
+                }).join('');
+            }).catch(function (e) { $b.innerHTML = '<tr><td colspan="8" class="text-center text-red-400 py-6">' + esc(e.message) + '</td></tr>'; });
+        }
+        function blockIp(ip, block) {
+            var $m = document.getElementById('ipMsg');
+            if (block && !confirm(ip + ' 을(를) 차단할까요? 해제 전까지 이 IP 는 시험 페이지를 볼 수 없습니다.')) return;
+            CBT_AUTH.adminBlockIp(ip, block).then(function () { $m.textContent = ip + (block ? ' 차단됨' : ' 해제됨'); loadIp(ipDays); })
+                .catch(function (e) { $m.textContent = '실패: ' + e.message; });
+        }
+        document.getElementById('ipRange').addEventListener('click', function (e) {
+            var b = e.target.closest('button[data-days]'); if (!b) return;
+            this.querySelectorAll('.seg').forEach(function (x) { x.classList.remove('active'); });
+            b.classList.add('active'); loadIp(+b.dataset.days);
+        });
+        document.getElementById('ipBody').addEventListener('click', function (e) {
+            var b = e.target.closest('button[data-ip]'); if (b) blockIp(b.dataset.ip, b.dataset.block === '1');
+        });
+        document.getElementById('ipManual').addEventListener('submit', function (e) { e.preventDefault(); blockIp(document.getElementById('ipManualInput').value.trim(), true); });
+        document.getElementById('ipManualUnblock').addEventListener('click', function () { blockIp(document.getElementById('ipManualInput').value.trim(), false); });
+        loadIp(1);
+
         document.getElementById('topRange').addEventListener('click', function (e) {
             var b = e.target.closest('button[data-days]'); if (!b) return;
             this.querySelectorAll('.seg').forEach(function (x) { x.classList.remove('active'); });

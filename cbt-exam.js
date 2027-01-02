@@ -248,6 +248,19 @@
         window.addEventListener('cbt-sync', renderNavAuth);
     });
 
+    /* IP 기준 열람 기록. 하루 100종목 이상 긁어간 IP 는 서버가 차단(true) → 문제 대신 안내문만 표시 */
+    $(function () {
+        var a = auth();
+        if (!a || !a.trackExamView) return;
+        a.trackExamView(examMeta().category).then(function (blocked) {
+            if (!blocked) return;
+            document.body.innerHTML = '<div style="max-width:560px;margin:80px auto;padding:32px;font-family:sans-serif;text-align:center;color:#334155">' +
+                '<h1 style="font-size:22px;margin-bottom:12px">접근이 일시 제한되었습니다</h1>' +
+                '<p style="line-height:1.7">이 네트워크(IP)에서 하루에 지나치게 많은 시험종목 페이지를 요청해 자동으로 제한되었습니다.<br>' +
+                '제한은 7일 뒤 자동 해제됩니다. 일반 이용 중 제한된 경우 <a href="/contact.html" style="color:#2563eb">문의하기</a>로 알려 주세요.</p></div>';
+        });
+    });
+
     $(function () {
         var a = auth();
         if (!a || !a.isLoggedIn()) return;

@@ -21,7 +21,6 @@
     var SUPABASE_ANON_KEY = 'sb_publishable_3hTqFAWylwFItwFjil-dMA_ja-ktYmK';                                        // Supabase > Settings > API > anon public key
     var SUPABASE_SDK_URL  = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js';
     var MEMBER_EMAIL_DOMAIN = 'member.cbtkorea.kr';   // 닉네임 계정용 내부 이메일 도메인 (실제 메일 발송 없음)
-    var ADMIN_NICKNAMES   = ['ykj5359'];              // Supabase 계정(provider:'supabase')일 때만 인정
     var ADMIN_USER_IDS    = ['be3e4409-6984-43d6-a00b-b283fbacd4b1']; // 운영자 카카오 계정(Supabase uid)
     var KAKAO_APP_KEY     = '6e17535219b4a0f4db5654e88297e303';   // Supabase 미설정 시 폴백용 Kakao JS 키
 
@@ -307,8 +306,7 @@
         isAdmin: function () {
             var u = this.getUser();
             if (!_isSbUser(u)) return false;
-            if (ADMIN_USER_IDS.indexOf(String(u.id || '')) !== -1) return true;
-            return ADMIN_NICKNAMES.indexOf(String(u.nickname || '').toLowerCase()) !== -1;
+            return ADMIN_USER_IDS.indexOf(String(u.id || '')) !== -1;   // 운영자 카카오 계정만. 닉네임으로는 인정하지 않음(서버 is_site_admin 과 동일)
         },
         /* 운영자 전용: 최근 N일 일별 방문자/페이지뷰 (서버에서 auth.uid 로 권한 검사) → [{day, users, views}] */
         adminVisitors: function (days) {
@@ -335,6 +333,27 @@
                 });
             });
         },
+        /* 운영자 전용: 최근 N일 IP별 열람 종목 수·페이지뷰·계정·차단 상태 */
+        adminIpTraffic: function (days) {
+            if (!this.isAdmin()) return Promise.reject(new Error('운영자 계정이 아닙니다.'));
+            return _client().then(function (c) {
+                if (!c) throw new Error('서버 연결 불가');
+                return c.rpc('admin_ip_traffic', { p_days: days || 7, p_limit: 100 }).then(function (r) {
+                    if (r.error) throw new Error(r.error.message || '조회 실패');
+                    return r.data || [];
+                });
+            });
+        },
+        /* 운영자 전용: IP 수동 차단(무기한) / 해제 */
+        adminBlockIp: function (ip, block) {
+            if (!this.isAdmin()) return Promise.reject(new Error('운영자 계정이 아닙니다.'));
+            return _client().then(function (c) {
+                if (!c) throw new Error('서버 연결 불가');
+                return c.rpc('admin_block_ip', { p_ip: ip, p_block: !!block }).then(function (r) { if (r.error) throw new Error(r.error.message || '실패'); return true; });
+            });
+        },
+        /* 시험 페이지 열람 기록(IP 기준, 하루 100종목 초과 시 자동 차단). 차단된 IP 면 true */
+        trackExamView: function (subject) { return _trackExamView(subject); },
         /* 운영자 전용: 도전! 한줄평 삭제 (서버에서 is_site_admin 검사) */
         adminDeleteChallenge: function (id) {
             if (!this.isAdmin()) return Promise.reject(new Error('운영자 계정이 아닙니다.'));
@@ -422,6 +441,7 @@
             nickname = String(nickname || '').trim();
             if (nickname.length < 2)  return Promise.resolve({ ok: false, msg: '닉네임은 2자 이상 입력해 주세요.' });
             if (nickname.length > 16) return Promise.resolve({ ok: false, msg: '닉네임은 16자 이하로 입력해 주세요.' });
+            if (/^(ykj5359|admin|administrator|운영자|관리자|cbtkorea|cbt기출문제)/i.test(nickname)) return Promise.resolve({ ok: false, msg: '사용할 수 없는 닉네임입니다.' });   // 서버(nickname_reserved)도 같은 규칙
             if (!_hasSupabase()) return Promise.resolve({ ok: true });
             return _client().then(function (c) {
                 if (!c) return { ok: true };
@@ -721,6 +741,21 @@
                 body: JSON.stringify({ p_kind: kind, p_q: q, p_vid: _visitorId(), p_hits: (typeof hits === 'number' ? hits : null) })
             }).catch(function () {});
         } catch (e) {}
+    }
+
+    /* 시험 페이지 열람 → record_exam_view. 로그인 클라이언트가 있으면 그걸로(계정 귀속), 없으면 anon fetch. 차단 여부(boolean) 반환 */
+    function _trackExamView(subject) {
+        if (!_hasSupabase() || !window.fetch) return Promise.resolve(false);
+        if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return Promise.resolve(false);
+        var args = { p_subject: String(subject || '').slice(0, 60), p_vid: _visitorId() };
+        return _client().then(function (c) {
+            if (c) return c.rpc('record_exam_view', args).then(function (r) { return r.data === true; });
+            return fetch(SUPABASE_URL + '/rest/v1/rpc/record_exam_view', {
+                method: 'POST',
+                headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+                body: JSON.stringify(args)
+            }).then(function (r) { return r.json(); }).then(function (v) { return v === true; });
+        }).catch(function () { return false; });
     }
 
     /* ═══════════════════ 초기화 ═══════════════════ */
